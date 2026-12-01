@@ -2,7 +2,8 @@
   "name": "sqlnotebook",
   "displayName": "SQLNotebook",
   "description": "一个执行sql 并将生成结果保存到notebook的vs code 扩展",
-  "version": "0.0.4",
+  "publisher":"alen-li",
+  "version": "0.0.6",
   "repository": "https://github.com/bflyman/SQLNotebook",
   "engines": {
     "vscode": "^1.144.0"

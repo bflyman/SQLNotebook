@@ -51,7 +51,26 @@ export class SqlNotebookController {
             if (!sqlQuery.trim()) {
                 throw new Error('SQL 查询语句不能为空！');
             }
-
+            if(directives.isTemplate){
+                const directiveLineRegex = /^\s*--\s*@(?:template|ref)\b/;
+                const cleanedSqlList = sqlList
+                .map((sql) =>
+                    sql
+                    .split(/\r?\n/)
+                    .filter((line) => !directiveLineRegex.test(line))
+                    .join('\n')
+                    .trim()
+                )
+                .filter(Boolean);
+                execution.replaceOutput([
+                    new vscode.NotebookCellOutput([
+                        vscode.NotebookCellOutputItem.text(cleanedSqlList.join('\n\n'), 'text/x-sql')
+                    ])
+                ]);
+                execution.end(true, Date.now());
+                return ;
+              
+            }
             const cellQueryResult = await executeSqlList(
                 sqlList,
                 (sql) => dbManager.query(sql)
@@ -90,6 +109,7 @@ export interface ParsedCellDirectives {
     fromName?: string;
     /** 从前置结果中提取的列名，如 `-- @column id` */
     columnName?: string;
+    isTemplate?: boolean;
 }
 
 export function parseCellDirectives(sqlText: string): ParsedCellDirectives {
@@ -118,6 +138,11 @@ export function parseCellDirectives(sqlText: string): ParsedCellDirectives {
         const colMatch = line.match(/^--\s*@column\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*$/i);
         if (colMatch?.[1]) {
             directives.columnName = colMatch[1];
+        }
+
+        const templateMatch = line.match(/^--\s*@(?:template|tpl)\s*$/i);
+        if (templateMatch) {
+            directives.isTemplate = true;
         }
     }
 
